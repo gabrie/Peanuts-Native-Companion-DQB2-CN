@@ -1,0 +1,120 @@
+diff --git a/native/modules/CMakeLists.txt b/native/modules/CMakeLists.txt
+index d4b95e7..916f291 100644
+--- a/native/modules/CMakeLists.txt
++++ b/native/modules/CMakeLists.txt
+@@ -2230,7 +2230,7 @@ endif()
+ # names are copied from the game's own text table in memory; none are shipped. Reads only. Game 1.7.3 (build
+ # 4F3D7E03666AF9B8...).
+ set(DQB2_MODULE_SOURCES
+-    010042000A986000.cpp
++    01001C500E72E000.cpp
+     dqb2_items.inc
+     dqb2_map.cpp
+     dqb2_map.h
+@@ -2239,7 +2239,7 @@ set(DQB2_MODULE_SOURCES
+     dqb2_reader.cpp
+     dqb2_reader.h)
+ dsmod_add_module(dsmod-dqb2 EXCLUDE_FROM_ALL
+-    TITLE 010042000A986000
++    TITLE 01001C500E72E000
+     SOURCES ${DQB2_MODULE_SOURCES}
+     EXPORTS eden_dsmod_get_module eden_dsmod_get_extensions)
+ target_compile_options(dsmod-dqb2 PRIVATE -Wall -Wextra -Werror)
+diff --git a/native/modules/dqb2_items.inc b/native/modules/dqb2_items.inc
+index 1022781..df493a8 100644
+--- a/native/modules/dqb2_items.inc
++++ b/native/modules/dqb2_items.inc
+@@ -4,8 +4,8 @@
+ // read from the running game (dqb2_names.h). Item numbers, categories and row numbers come from the
+ // community item list behind turtle-insect's save editor and were checked against game 1.7.3.
+ inline constexpr const char* GroupNames[] = {
+-    "Everything", "Materials", "Food", "Crops", "Plants", "Blocks", "Walls & roofs",
+-    "Decor", "Useful things", "Weapons & tools", "Armour & clothes", "Special items",
++    "全部", "素材", "食物", "农作物", "植物", "方块", "墙壁与屋顶",
++    "装饰", "便利道具", "武器与工具", "防具与服装", "特殊道具",
+ };
+ inline constexpr u8 ItemGroup[] = {
+     11, 9, 2, 7, 9, 3, 2, 8, 7, 4, 6, 4, 8, 11, 8, 8, 2, 2, 8, 8, 3, 8, 8, 8, 3, 8, 8, 8, 8, 11, 6, 9,
+diff --git a/native/modules/dqb2_names.cpp b/native/modules/dqb2_names.cpp
+index c01c5d3..3b70c48 100644
+--- a/native/modules/dqb2_names.cpp
++++ b/native/modules/dqb2_names.cpp
+@@ -34,13 +34,19 @@ std::string Clean(std::string_view text) {
+             if (end == text.npos)
+                 return {};
+             if (text.substr(i, end - i) == "<pname")
+-                out += "the Builder";
++                out += "建造者";
+             i = end;
+         } else if (c >= 0x20 && c < 0x7F) {
+             out += text[i];
+-        } else if ((c == 0xC2 || c == 0xC3) && i + 1 < text.size() && (text[i + 1] & 0xC0) == 0x80) {
+-            out += text[i];
+-            out += text[++i];
++        } else if (c >= 0xC2 && c < 0xF5) { // UTF-8 multibyte (Chinese item names)
++            const std::size_t n = c < 0xE0 ? 2 : c < 0xF0 ? 3 : 4;
++            if (i + n > text.size())
++                return {};
++            for (std::size_t k = 1; k < n; ++k)
++                if ((text[i + k] & 0xC0) != 0x80)
++                    return {};
++            out += text.substr(i, n);
++            i += n - 1;
+         } else {
+             return {};
+         }
+@@ -54,7 +60,7 @@ std::string Clean(std::string_view text) {
+ std::string Names::Of(u16 id) const {
+     if (id < names.size() && !names[id].empty())
+         return names[id];
+-    return "Item " + std::to_string(id);
++    return "道具 " + std::to_string(id);
+ }
+ 
+ bool Names::Load(const EdenDsmodHostApi& h, u64 table) {
+diff --git a/native/modules/dqb2_reader.cpp b/native/modules/dqb2_reader.cpp
+index a64dba8..c8b0ed5 100644
+--- a/native/modules/dqb2_reader.cpp
++++ b/native/modules/dqb2_reader.cpp
+@@ -287,7 +287,7 @@ void Reader::Publish(const EdenDsmodHostApi& h) {
+         --close_types;
+     if (!ready) {
+         char line[96];
+-        std::snprintf(line, sizeof line, "Game version %02X%02X%02X%02X  -  look %d",
++        std::snprintf(line, sizeof line, "游戏版本 %02X%02X%02X%02X  -  外观 %d",
+                       h.build_id[0], h.build_id[1], h.build_id[2], h.build_id[3], pass + 1);
+         text("dq.diag", line);
+         return;
+@@ -301,13 +301,13 @@ void Reader::Publish(const EdenDsmodHostApi& h) {
+     num("you.stats", live.attack != 0);
+     num("you.attack", live.attack);
+     num("you.defense", live.defense);
+-    text("you.name", live.name.empty() ? "Builder" : live.name);
++    text("you.name", live.name.empty() ? "建造者" : live.name);
+     num("you.levelled", live.level != 0);
+     num("you.level", live.level);
+-    text("gear.weapon", live.weapon ? names.Of(live.weapon) : "Nothing");
+-    text("gear.hammer", live.hammer ? names.Of(live.hammer) : "Nothing");
+-    text("gear.shield", live.shield ? names.Of(live.shield) : "Nothing");
+-    text("gear.armour", live.armour ? names.Of(live.armour) : "Nothing");
++    text("gear.weapon", live.weapon ? names.Of(live.weapon) : "无");
++    text("gear.hammer", live.hammer ? names.Of(live.hammer) : "无");
++    text("gear.shield", live.shield ? names.Of(live.shield) : "无");
++    text("gear.armour", live.armour ? names.Of(live.armour) : "无");
+     num("isle.hearts", live.gratitude);
+     num("isle.day", static_cast<s64>(live.time / DayLength * 100));
+     num("isle.sun", static_cast<s64>(live.time / DayLength * 1000)); // marker position, thousandths
+@@ -483,10 +483,10 @@ void Reader::PublishBag(const EdenDsmodHostApi& h, const char* page) {
+     num("f.group", filter.group);
+     num("f.grouped", filter.group != 0);
+     num("f.scope", static_cast<int>(filter.scope));
+-    text("f.group.name", filter.group ? GroupNames[filter.group] : "Every type");
+-    static constexpr const char* SortNames[]{"Bag order", "A to Z", "Most first"};
++    text("f.group.name", filter.group ? GroupNames[filter.group] : "全部类型");
++    static constexpr const char* SortNames[]{"背包顺序", "名称排序", "数量最多"};
+     text("f.sort.name", SortNames[static_cast<int>(filter.sort)]);
+-    text("list.found", count == 1 ? "1 match" : std::to_string(count) + " matches");
++    text("list.found", count == 1 ? "1 个结果" : std::to_string(count) + " 个结果");
+     for (int g = 0; g < GroupCount; ++g)
+         num("f.g" + std::to_string(g), filter.group == g);
+     for (int s = 0; s < 3; ++s)
