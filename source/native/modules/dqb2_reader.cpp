@@ -131,7 +131,9 @@ bool Reader::Validate(const EdenDsmodHostApi& h, u64 at, Live& out, bool acquiri
         !Sane(v.stamina, 0, 1000) || !Sane(v.x, -20000, 20000) || !Sane(v.y, -20000, 20000) ||
         !Sane(v.z, -20000, 20000))
         return false;
-    if (acquiring && (v.hp < 1 || v.hp > v.max_hp || (v.x == 0 && v.y == 0 && v.z == 0)))
+    // HP can sit above the base maximum (a bonus raises it, e.g. 31 of 28); that is a
+    // loaded save, not nonsense, so acquiring must not reject it (official 1.0.1 fix).
+    if (acquiring && (v.hp < 1 || (v.x == 0 && v.y == 0 && v.z == 0)))
         return false;
     if (!Read(h, at + LevelBlock, e.data(), e.size()) || !Read(h, at + TimeAt, t.data(), 4) ||
         !Read(h, at + GratitudeAt, g.data(), g.size()))

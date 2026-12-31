@@ -11,8 +11,8 @@ static bool Load(Run& r, const std::string& key, Shot& s) {
 int main() {
     const auto* m = eden_dsmod_get_module(EDEN_DSMOD_MODULE_ABI_VERSION, EDEN_DSMOD_MODULE_ABI_HASH);
     CHECK(m && !eden_dsmod_get_module(2, EDEN_DSMOD_MODULE_ABI_HASH));
-    CHECK(m->supports_build("4F3D7E03666AF9B8000000000000000000000000000000000000000000000000"));
-    CHECK(m->supports_build("4f3d7e03666af9b8"));
+    CHECK(m->supports_build("173D12A38E962813000000000000000000000000000000000000000000000000"));
+    CHECK(m->supports_build("173d12a38e962813"));
     CHECK(!m->supports_build("687753C332CFFF53") && // an earlier build, never tried
           !m->supports_build("4F3D7E03666AF9B9") && !m->supports_build("4F3D") && !m->supports_build(nullptr));
 
@@ -28,7 +28,7 @@ int main() {
     Game g(0x13E5550);
     Run r(g);
     CHECK(r.Until(600) > 0);
-    CHECK(g.texts["gear.weapon"] == "Item 312" && g.texts["row.name0"] == "Item 2"); // until the names are found
+    CHECK(g.texts["gear.weapon"] == "道具 312" && g.texts["row.name0"] == "道具 2"); // until the names are found
     { const int n = r.Named(600); std::printf("names found after %d samples\n", n); CHECK(n > 0); }
     r.Step();
     CHECK(g.ints["you.hp"] == 123 && g.ints["you.maxhp"] == 150 && g.ints["you.hunger"] == 88);
@@ -39,7 +39,7 @@ int main() {
     g.Set<u16>(Game::Base + 0x954CC, 8730);
     CHECK(g.ints["you.attack"] == 142 && g.ints["you.defense"] == 87 && g.ints["you.exp"] == 45210);
     CHECK(g.texts["you.name"] == "Tilly" && g.ints["you.level"] == 23 && g.ints["you.levelled"] == 1);
-    CHECK(g.texts["gear.weapon"] == "Captain's Paddle" && g.texts["gear.shield"] == "Nothing");
+    CHECK(g.texts["gear.weapon"] == "Captain's Paddle" && g.texts["gear.shield"] == "无");
     CHECK(g.ints["isle.hearts"] == 2345 && g.ints["isle.day"] == 45 && g.ints["isle.z"] == -88);
     CHECK(g.ints["carry.used"] == 2 && g.ints["bag.used"] == 4 && g.ints["bag.free"] == 416);
 
@@ -47,7 +47,7 @@ int main() {
     CHECK(g.ints["list.count"] == 5);
     CHECK(g.texts["row.name0"] == "Blue Testberry" && g.ints["row.count0"] == 12 && g.ints["row.here0"] == 1);
     CHECK(g.texts["row.name2"] == "Blue Testberry" && g.ints["row.count2"] == 1034 && g.ints["row.here2"] == 0);
-    CHECK(g.texts["row.name3"] == "Ant Farm of the Builder" && g.texts["row.name4"] == "Crate of Odds");
+    CHECK(g.texts["row.name3"] == "Ant Farm of 建造者" && g.texts["row.name4"] == "Crate of Odds");
 
     // Live level: gained after the save, read from the byte the save identified.
     g.Set<u16>(Game::Base + 0x9560C, 24); g.Set<u16>(Game::Base + 0xB8E100, 350); // a new level, and a shield put on
@@ -55,14 +55,14 @@ int main() {
 
     // Search, types, sort, scope.
     for (const char c : std::string("BERRY")) CHECK(r.Do("key", c));
-    r.Step(); CHECK(g.ints["list.count"] == 2 && g.texts["q.text"] == "BERRY" && g.texts["list.found"] == "2 matches");
+    r.Step(); CHECK(g.ints["list.count"] == 2 && g.texts["q.text"] == "BERRY" && g.texts["list.found"] == "2 个结果");
     g.page = "search"; r.Step(); CHECK(g.texts.count("row.name0")); g.page = "bag";
     CHECK(r.Do("key", 8) && r.Do("key", 0)); CHECK(!r.Do("key", 8)); CHECK(!r.Do("key", ' ')); CHECK(!r.Do("key", '<'));
     for (const char c : std::string("CAPTAINS P")) r.Do("key", c);
     r.Step(); CHECK(g.ints["list.count"] == 1 && g.texts["row.name0"] == "Captain's Paddle");
     r.Do("key", 0);
     const s64 epoch = g.ints["list.epoch"];
-    CHECK(r.Do("sort")); r.Step(); CHECK(g.texts["row.name0"] == "Ant Farm of the Builder" && g.ints["list.epoch"] != epoch);
+    CHECK(r.Do("sort")); r.Step(); CHECK(g.texts["row.name0"] == "Ant Farm of 建造者" && g.ints["list.epoch"] != epoch);
     CHECK(r.Do("sort")); r.Step(); CHECK(g.ints["row.count0"] == 1034);
     CHECK(r.Do("sort")); CHECK(r.Do("scope", 1)); r.Step(); CHECK(g.ints["list.count"] == 2);
     CHECK(r.Do("scope", 2)); r.Step(); CHECK(g.ints["list.count"] == 3); CHECK(r.Do("scope", 0)); CHECK(!r.Do("scope", 3));
@@ -97,7 +97,10 @@ int main() {
     { Game t(0x13E5550); // at the title: zeroed data must not look like a builder
       for (auto& [a, b] : t.pages) if (a >= Game::Base && a < Game::Battle) std::fill(b.begin(), b.end(), 0);
       Run q(t); CHECK(q.Until(3000) == -1); }
-    { Game t(0x13E5550); Run q(t); q.Until(600); CHECK(t.texts["you.name"] == "Tilly" && t.ints["you.attack"] == 142); t.Set<u8>(Game::Base + 0xA5, 0); q.Step(); CHECK(t.texts["you.name"] == "Builder"); }
+    { Game t(0x13E5550); t.Set<u16>(Game::Base + 0x954C4, 31); t.Set<u16>(Game::Base + 0x954C6, 28);
+      Run q(t); CHECK(q.Until(600) > 0); q.Step();
+      CHECK(t.ints["you.hp"] == 31 && t.ints["you.maxhp"] == 31); } // HP above base max still found
+    { Game t(0x13E5550); Run q(t); q.Until(600); CHECK(t.texts["you.name"] == "Tilly" && t.ints["you.attack"] == 142); t.Set<u8>(Game::Base + 0xA5, 0); q.Step(); CHECK(t.texts["you.name"] == "建造者"); }
     { Game t(0x13E5550); for (int i : {0, 1, 16, 17, 400, 434}) t.Item(i, 0, 0); // an empty bag: what is worn, kept just after it, is not taken for its contents
       Run q(t); CHECK(q.Until(600) > 0); q.Step(12); CHECK(t.ints["list.bare"] == 1); t.Item(0, 2, 3); q.Step(12); CHECK(t.ints["carry.used"] == 1); }
     { std::array<Slot, AllSlots> slots{}; slots[3] = {365, 1}; slots[4] = {13, 1}; Filter f; const Names& names = ((Reader*)r.p)->ItemNames();
@@ -106,10 +109,10 @@ int main() {
     // -- the names ------------------------------------------------------------------------------
     { const Names& names = ((Reader*)r.p)->ItemNames();
       CHECK(names.Of(13) == "Cr\xC3\xA8me Pebble" && names.Of(14) == "Made-up " + std::to_string(ItemText[14]));
-      CHECK(names.Of(16) == "Item 16");                                       // letters the font does not have
-      CHECK(names.Of(0) == "Item 0" && names.Of(60000) == "Item 60000"); }
+      CHECK(names.Of(16) == "\xE3\x83\x86\xE3\x82\xB9\xE3\x83\x88");                                       // letters the font does not have
+      CHECK(names.Of(0) == "道具 0" && names.Of(60000) == "道具 60000"); }
     { Game t(0x13E5550); t.Set<u32>(Game::Words + 0x40 + 4 * 1234, 5); // damaged: the rows are out of order
-      Run q(t); CHECK(q.Until(600) > 0 && q.Named(2000) == -1 && t.texts["gear.weapon"] == "Item 312" && t.ints["you.hp"] == 123);
+      Run q(t); CHECK(q.Until(600) > 0 && q.Named(2000) == -1 && t.texts["gear.weapon"] == "道具 312" && t.ints["you.hp"] == 123);
       t.Set<u32>(Game::Words + 0x40 + 4 * 1234, 1234); CHECK(q.Named(3000) > 0); q.Step(); CHECK(t.texts["gear.weapon"] == "Captain's Paddle"); }
     for (const u32 wild : {0u, 0x1FFFFFu, 0x7FFFFFFFu, 0xFFFFFFFFu}) { // an offset to nowhere, in an otherwise good table
       Game t(0x13E5550); t.Set<u32>(Game::Words + 0x40 + 3001 * 4 + 52 * 77 + 48, wild);

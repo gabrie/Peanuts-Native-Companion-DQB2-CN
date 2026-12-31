@@ -3,7 +3,7 @@
 《勇者斗恶龙 创世小玩家2》港版下屏 companion，适配 Lite+ 下屏 1280×960，界面汉化。
 
 - 游戏：Dragon Quest Builders 2 港版，TitleID `01001C500E72E000`，版本 1.7.3
-- Companion 版本：1.0.3
+- Companion 版本：1.0.4
 - 宿主：Peanuts Native 0.2.2.11 或更新（宿主需含港版支持；companion 不打进 APK，单独安装 zip）
 - 基于官方 igawa6/eden-duo-companions 的欧版 companion（010042000A986000）适配港版编号与下屏尺寸，名词按游戏官方中文，模块改动见 `source/`
 
@@ -11,17 +11,17 @@
 
 把 zip 放到设备 `Download/Companion/`，在 Peanuts 里用 Install from file 安装。文件名不要改，宿主靠官方文件名识别安装状态：
 
-`01001C500E72E000-DragonQuestBuilders2-1.0.3.dsmod.zip`
+`01001C500E72E000-DragonQuestBuilders2-1.0.4.dsmod.zip`
 
 仓库里存的是分片 base64 文本（连接器只能传文本且单次有大小上限），还原：
 
 ```sh
-cat 01001C500E72E000-DragonQuestBuilders2-1.0.3.dsmod.zip.b64.part* | base64 -d > 01001C500E72E000-DragonQuestBuilders2-1.0.3.dsmod.zip
-sha256sum 01001C500E72E000-DragonQuestBuilders2-1.0.3.dsmod.zip
-# 1f1dfcae95c18c99aa83fb436e5b0154a5cb3a12f2e0b089f30da880b014c44f
+cat 01001C500E72E000-DragonQuestBuilders2-1.0.4.dsmod.zip.b64.part* | base64 -d > 01001C500E72E000-DragonQuestBuilders2-1.0.4.dsmod.zip
+sha256sum 01001C500E72E000-DragonQuestBuilders2-1.0.4.dsmod.zip
+# d976b3fd5a13021b48489198569d66748d92fd3d3d989b9de63ca2fcfdfc8c15
 ```
 
-zip 大小 8,406,702 字节。
+zip 大小 8,408,460 字节。
 
 ## 已知限制
 
@@ -49,3 +49,9 @@ zip 大小 8,406,702 字节。
 只收源码、不收编译过程文件。构建命令见 `source/BUILD.md`，
 克隆后按命令可直接编译出 `01001C500E72E000.so`（已实测）。
 Ubuntu 本地源码文件夹与本仓库 main 一致。
+
+## 1.0.4（2026-12-31，Gabrie 实机验过正常）
+
+- **HP 超上限下屏卡「正在找你的建造者」（官方 1.0.1 修复移植）**：官方 companion 1.0.1（2026-12-26）修了存档 HP 被加成抬到基础上限以上（如 31/28）时下屏找不到建造者的问题；港版 1.0.3 缺此修复。根因在模块 dqb2_reader.cpp 的 Validate：acquiring 时拒绝 hp 大于 max_hp，这类存档永远过不了校验。1.0.4 删掉这一条拒绝（保留 hp<1 与坐标全零的拒绝），与官方 1.0.1 行为一致；血条仍按基础上限显示（官方同款小问题，未改）。
+- **测试夹具修正**：reader 测试还停留在欧版 TitleID/build-id 与英文预期，之前根本跑不过。改到港版（01001C500E72E000 / build-id 173D12A38E962813）与汉化预期，并加 HP 31/28 回归用例，reader 测试 126 项全过。
+- 成品以 1.0.3 为底只换两个新编模块、版本号与校验和；仓库分片已更新为 1.0.4 包。

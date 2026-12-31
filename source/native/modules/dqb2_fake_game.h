@@ -62,7 +62,7 @@ struct Game {
         Map(at, t.size());
         Put(at, t.data(), t.size());
     }
-    explicit Game(u64 g, const char* build = "4F3D7E03666AF9B8") : slot(Main + g) {
+    explicit Game(u64 g, const char* build = "173D12A38E962813") : slot(Main + g) {
         Map(Main + 0x1300000, 0x200000);
         Map(Owner, 0x1000); Map(Battle, 0x2000);
         Map(Base + 0x95000, 0x1000); Map(Base + 0x7E5000, 0x1000); Map(Base + 0xB87000, 0x9000);
@@ -91,7 +91,7 @@ struct Game {
         Item(0, 2, 12); Item(1, 312, 1); Item(16, 2, 999); Item(17, 2, 35); Item(400, 1654, 1); Item(434, 121, 4);
 
         api.abi_version = EDEN_DSMOD_MODULE_ABI_VERSION; api.struct_size = sizeof api;
-        api.abi_hash = EDEN_DSMOD_MODULE_ABI_HASH; api.userdata = this; api.title_id = 0x010042000A986000;
+        api.abi_hash = EDEN_DSMOD_MODULE_ABI_HASH; api.userdata = this; api.title_id = 0x01001C500E72E000;
         for (int i = 0; i < 8; ++i) { char b[3]{build[i * 2], build[i * 2 + 1], 0}; api.build_id[i] = (u8)std::strtoul(b, nullptr, 16); }
         api.main_base = Main; api.main_size = MainSize;
         api.is_mapped = [](void* u, u64 a, u64 n) -> EdenDsmodBool {
